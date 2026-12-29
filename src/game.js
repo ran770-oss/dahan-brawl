@@ -907,13 +907,14 @@ export class Game {
     ctx.fillStyle = "#1d3b1f";
     ctx.fillRect(0, 0, this.vw, this.vh);
     const p = this.player;
+    const z = this.cam.zoom;
     const tx = p.alive ? p.x : p.sx, ty = p.alive ? p.y : p.sy;
     this.cam.x += (tx - this.cam.x) * 0.15; this.cam.y += (ty - this.cam.y) * 0.15;
     if (!this.camInit) { this.cam.x = tx; this.cam.y = ty; this.camInit = true; }
     const hw = this.vw / 2 / z, hh = this.vh / 2 / z;
     this.cam.x = hw * 2 >= ARENA_W + 200 ? ARENA_W / 2 : clamp(this.cam.x, hw - 100, ARENA_W - hw + 100);
     this.cam.y = hh * 2 >= ARENA_H + 200 ? ARENA_H / 2 : clamp(this.cam.y, hh - 100, ARENA_H - hh + 100);
-    const z = this.cam.zoom;
+
     let sx = 0, sy = 0;
     if (this.shake > 0) { sx = rnd(-6, 6); sy = rnd(-6, 6); }
     ctx.translate(this.vw / 2 + sx, this.vh / 2 + sy);
