@@ -1,0 +1,15 @@
+{
+  "name": "dahan-brawl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "דהן בראול — משחק זירת לוחמים מקורי שרץ בדפדפן",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4180",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4180",
+    "start": "node server.js"
+  },
+  "engines": { "node": "24.x" },
+  "dependencies": { "vite": "8.4.6" }
+}

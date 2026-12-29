@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3b1d8f" />
+  <title>דהן בראול</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">⭐ דהן בראול</div>
+      <div class="wallet">
+        <span class="pill" title="מטבעות">🪙 <b id="w-coins">0</b></span>
+        <span class="pill" title="כוכבים">⭐ <b id="w-stars">0</b></span>
+        <span class="pill" title="גביעים">🏆 <b id="w-trophies">0</b></span>
+      </div>
+    </header>
+    <nav id="tabs">
+      <button data-screen="home" class="tab active">🏠 בית</button>
+      <button data-screen="brawlers" class="tab">🦸 לוחמים</button>
+      <button data-screen="shop" class="tab">🛒 חנות</button>
+      <button data-screen="help" class="tab">❓ עזרה</button>
+    </nav>
+    <main id="screens">
+      <section id="screen-home" class="screen"></section>
+      <section id="screen-brawlers" class="screen hidden"></section>
+      <section id="screen-shop" class="screen hidden"></section>
+      <section id="screen-help" class="screen hidden"></section>
+    </main>
+  </div>
+
+  <div id="game" class="hidden">
+    <canvas id="canvas"></canvas>
+    <div id="hud-top">
+      <div id="hud-score"></div>
+      <div id="hud-timer">2:00</div>
+      <button id="btn-quit" class="small">יציאה</button>
+    </div>
+    <div id="hud-event"></div>
+    <div id="joystick"><div id="joy-knob"></div></div>
+    <div id="actions">
+      <button id="btn-gadget" class="act gadget"><span class="ico">⚙️</span><span class="lbl">גאדג'ט</span><span class="cnt"></span></button>
+      <button id="btn-super" class="act super"><span class="ico">💥</span><span class="lbl">סופר</span><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg></button>
+      <button id="btn-attack" class="act attack"><span class="ico">🎯</span><span class="lbl">ירי</span><span class="ammo"></span></button>
+    </div>
+    <div id="respawn" class="hidden"></div>
+  </div>
+
+  <div id="overlay" class="hidden"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
