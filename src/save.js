@@ -19,6 +19,9 @@ function load() {
     const out = { ...f, ...s, brawlers: { ...f.brawlers } };
     for (const b of BRAWLERS) if (s.brawlers && s.brawlers[b.id]) out.brawlers[b.id] = { ...f.brawlers[b.id], ...s.brawlers[b.id] };
     if (!out.brawlers[out.selected] || !out.brawlers[out.selected].unlocked) out.selected = "kobi";
+    const int = (v, d, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+    for (const b of BRAWLERS) { const bs = out.brawlers[b.id]; bs.level = int(bs.level, 1, 1, 9); bs.speed = int(bs.speed, 0, 0, 3); bs.star = int(bs.star, 0, 0, 3); }
+    out.coins = int(out.coins, 0, 0, 1e9); out.stars = int(out.stars, 0, 0, 1e9); out.trophies = int(out.trophies, 0, 0, 1e9);
     return out;
   } catch { return fresh(); }
 }

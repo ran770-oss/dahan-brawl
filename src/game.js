@@ -1,3 +1,10 @@
+const KEY_FALLBACK = { "'": "KeyW", "ש": "KeyA", "ד": "KeyS", "ג": "KeyD", w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD", W: "KeyW", A: "KeyA", S: "KeyS", D: "KeyD", " ": "Space", e: "KeyE", q: "KeyQ" };
+function keyCode(e) {
+  if (e.code) return e.code;
+  if (e.key && KEY_FALLBACK[e.key]) return KEY_FALLBACK[e.key];
+  const kc = e.keyCode || e.which;
+  return { 87: "KeyW", 65: "KeyA", 83: "KeyS", 68: "KeyD", 38: "ArrowUp", 40: "ArrowDown", 37: "ArrowLeft", 39: "ArrowRight", 32: "Space", 69: "KeyE", 81: "KeyQ", 16: "ShiftLeft" }[kc] || "";
+}
 import { BRAWLERS, BRAWLER_BY_ID, levelMult, SPEED_BONUS } from "./data.js";
 
 const ARENA_W = 2200, ARENA_H = 1400;
@@ -125,12 +132,13 @@ export class Game {
   // ---------- input ----------
   bindInput() {
     this.onKeyDown = (e) => {
-      this.keys[e.code] = true;
-      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
-      if (e.code === "Space" || e.code === "KeyE") this.input.super = true;
-      if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyQ") this.input.gadget = true;
+      this.keys[keyCode(e)] = true;
+      const c = keyCode(e);
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(c)) e.preventDefault();
+      if (c === "Space" || c === "KeyE") this.input.super = true;
+      if (c === "ShiftLeft" || c === "ShiftRight" || c === "KeyQ") this.input.gadget = true;
     };
-    this.onKeyUp = (e) => { this.keys[e.code] = false; };
+    this.onKeyUp = (e) => { this.keys[keyCode(e)] = false; };
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     const c = this.canvas;
@@ -143,44 +151,95 @@ export class Game {
     window.addEventListener("mouseup", this.onMouseUp);
     c.addEventListener("contextmenu", this.onCtx);
 
-    // ג'ויסטיק מגע
+    // ג'ויסטיק מגע דינמי: כל נגיעה בחצי השמאלי של המסך (חוץ מכפתורים) מפעילה אותו.
+    // מאזינים ל-Pointer Events כשיש תמיכה, ואחרת ל-Touch Events. הג'ויסטיק עצמו לא קולט נגיעות (pointer-events: none).
     const joy = this.hud.joystick, knob = this.hud.knob;
+    const gameEl = document.getElementById("game");
     this.joyId = null;
-    const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
-    this.onJoyStart = (e) => {
-      document.body.classList.add("touch");
-      const t = e.changedTouches[0]; this.joyId = t.identifier;
-      this.joyCenter = { x: t.clientX, y: t.clientY };
-      const r = joy.getBoundingClientRect();
-      // מזיזים את הג'ויסטיק למקום הנגיעה (בחצי השמאלי של המסך)
-      joy.style.left = (t.clientX - r.width / 2) + "px"; joy.style.top = (t.clientY - r.height / 2) + "px"; joy.style.bottom = "auto";
-      e.preventDefault();
+    this.joyKind = null; // "pointer" | "touch"
+    const setKnob = (dx, dy) => { knob.style.transform = "translate(" + dx + "px, " + dy + "px)"; };
+    const placeJoy = (x, y) => {
+      joy.style.left = (x - joy.offsetWidth / 2) + "px";
+      joy.style.top = (y - joy.offsetHeight / 2) + "px";
+      joy.style.bottom = "auto";
     };
-    this.onTouchMove = (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === this.joyId) {
-          let dx = t.clientX - this.joyCenter.x, dy = t.clientY - this.joyCenter.y;
-          const d = Math.hypot(dx, dy), max = 50;
-          if (d > max) { dx = dx / d * max; dy = dy / d * max; }
-          setKnob(dx, dy);
-          this.input.mx = dx / max; this.input.my = dy / max;
-        }
+    const joyStart = (kind, id, x, y) => {
+      document.body.classList.add("touch");
+      this.joyKind = kind; this.joyId = id;
+      this.joyCenter = { x, y };
+      placeJoy(x, y);
+      setKnob(0, 0);
+      this.input.mx = 0; this.input.my = 0;
+    };
+    const joyMove = (x, y) => {
+      let dx = x - this.joyCenter.x, dy = y - this.joyCenter.y;
+      const d = Math.hypot(dx, dy), max = 50;
+      if (d > max) {
+        const extra = d - max;
+        this.joyCenter.x += dx / d * extra; this.joyCenter.y += dy / d * extra;
+        placeJoy(this.joyCenter.x, this.joyCenter.y);
+        dx = dx / d * max; dy = dy / d * max;
       }
-      e.preventDefault();
+      setKnob(dx, dy);
+      if (Math.min(1, d / max) < 0.12) { this.input.mx = 0; this.input.my = 0; }
+      else { this.input.mx = dx / max; this.input.my = dy / max; }
     };
-    this.onTouchEnd = (e) => {
-      for (const t of e.changedTouches) if (t.identifier === this.joyId) { this.joyId = null; this.input.mx = 0; this.input.my = 0; setKnob(0, 0); }
+    const joyEnd = () => {
+      this.joyId = null; this.joyKind = null;
+      this.input.mx = 0; this.input.my = 0;
+      setKnob(0, 0);
+      joy.style.left = ""; joy.style.top = ""; joy.style.bottom = "";
     };
-    this.onTouchStartCanvas = (e) => {
-      document.body.classList.add("touch");
-      const t = e.changedTouches[0];
-      if (t.clientX < window.innerWidth * 0.45 && this.joyId === null) this.onJoyStart(e);
-    };
-    c.addEventListener("touchstart", this.onTouchStartCanvas, { passive: false });
-    window.addEventListener("touchmove", this.onTouchMove, { passive: false });
-    window.addEventListener("touchend", this.onTouchEnd);
-    window.addEventListener("touchcancel", this.onTouchEnd);
+    this.joyEnd = joyEnd;
+    const isUiControl = (el) => !!(el && el.closest && el.closest("button, .act, a, input"));
+    const inLeftZone = (x) => x < window.innerWidth * 0.5;
+    const findTouch = (list, id) => { for (const t of list) if (t.identifier === id) return t; return null; };
 
+    this.usePointer = typeof window.PointerEvent === "function";
+    if (this.usePointer) {
+      this.onPtrDown = (e) => {
+        if (e.pointerType === "mouse") return;
+        if (this.joyId !== null || isUiControl(e.target) || !inLeftZone(e.clientX)) return;
+        joyStart("pointer", e.pointerId, e.clientX, e.clientY);
+        try { gameEl.setPointerCapture(e.pointerId); } catch (err) {}
+        if (e.cancelable) e.preventDefault();
+      };
+      this.onPtrMove = (e) => {
+        if (this.joyKind !== "pointer" || e.pointerId !== this.joyId) return;
+        joyMove(e.clientX, e.clientY);
+        if (e.cancelable) e.preventDefault();
+      };
+      this.onPtrUp = (e) => {
+        if (this.joyKind === "pointer" && e.pointerId === this.joyId) joyEnd();
+      };
+      gameEl.addEventListener("pointerdown", this.onPtrDown, { passive: false });
+      window.addEventListener("pointermove", this.onPtrMove, { passive: false });
+      window.addEventListener("pointerup", this.onPtrUp);
+      window.addEventListener("pointercancel", this.onPtrUp);
+    } else {
+      this.onTouchStartGame = (e) => {
+        if (this.joyId !== null || isUiControl(e.target)) return;
+        for (const t of e.changedTouches) {
+          if (inLeftZone(t.clientX)) { joyStart("touch", t.identifier, t.clientX, t.clientY); if (e.cancelable) e.preventDefault(); break; }
+        }
+      };
+      this.onTouchMove = (e) => {
+        if (this.joyKind !== "touch") return;
+        const t = findTouch(e.changedTouches, this.joyId);
+        if (t) { joyMove(t.clientX, t.clientY); if (e.cancelable) e.preventDefault(); }
+      };
+      this.onTouchEnd = (e) => {
+        if (this.joyKind === "touch" && findTouch(e.changedTouches, this.joyId)) joyEnd();
+      };
+      gameEl.addEventListener("touchstart", this.onTouchStartGame, { passive: false });
+      window.addEventListener("touchmove", this.onTouchMove, { passive: false });
+      window.addEventListener("touchend", this.onTouchEnd);
+      window.addEventListener("touchcancel", this.onTouchEnd);
+    }
+
+    this.onBlur = () => { this.keys = {}; this.input.mouseDown = false; if (this.joyId !== null) joyEnd(); };
+    window.addEventListener("blur", this.onBlur);
+    document.addEventListener("visibilitychange", this.onBlur);
     const hold = (el, prop) => {
       el.addEventListener("touchstart", (e) => { document.body.classList.add("touch"); this.input[prop] = true; e.preventDefault(); }, { passive: false });
       el.addEventListener("touchend", (e) => { if (prop === "attack") this.input[prop] = false; e.preventDefault(); }, { passive: false });
@@ -198,9 +257,21 @@ export class Game {
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("mouseup", this.onMouseUp);
-    window.removeEventListener("touchmove", this.onTouchMove);
-    window.removeEventListener("touchend", this.onTouchEnd);
-    window.removeEventListener("touchcancel", this.onTouchEnd);
+    const gameEl = document.getElementById("game");
+    if (this.usePointer) {
+      gameEl.removeEventListener("pointerdown", this.onPtrDown);
+      window.removeEventListener("pointermove", this.onPtrMove);
+      window.removeEventListener("pointerup", this.onPtrUp);
+      window.removeEventListener("pointercancel", this.onPtrUp);
+    } else {
+      gameEl.removeEventListener("touchstart", this.onTouchStartGame);
+      window.removeEventListener("touchmove", this.onTouchMove);
+      window.removeEventListener("touchend", this.onTouchEnd);
+      window.removeEventListener("touchcancel", this.onTouchEnd);
+    }
+    window.removeEventListener("blur", this.onBlur);
+    document.removeEventListener("visibilitychange", this.onBlur);
+    this.keys = {};
     window.removeEventListener("resize", this.onResize);
   }
 
@@ -240,6 +311,14 @@ export class Game {
   dmgOf(f, base) { return base * levelMult(f.level) * this.damageMul * (f.dmgBoostT > 0 ? 2 : 1); }
 
   moveFighter(f, dx, dy) {
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    if (!Number.isFinite(f.x) || !Number.isFinite(f.y)) { f.x = f.sx; f.y = f.sy; }
+    // אם הלוחם נמצא בתוך קיר (למשל קיר קרח שהופיע עליו) – מאפשרים לצאת
+    if (this.blocked(f.x, f.y, f.radius)) {
+      const tx = f.x + dx, ty = f.y + dy;
+      if (tx > f.radius && ty > f.radius && tx < ARENA_W - f.radius && ty < ARENA_H - f.radius) { f.x = tx; f.y = ty; }
+      return;
+    }
     const nx = f.x + dx;
     if (!this.blocked(nx, f.y, f.radius)) f.x = nx;
     const ny = f.y + dy;
@@ -570,6 +649,7 @@ export class Game {
 
   currentSpeed(f) {
     let s = f.speed * this.speedMul;
+    if (!Number.isFinite(s) || s <= 0) s = f.def.speed;
     if (f.slowT > 0) s *= 1 - f.slowAmt;
     if (f.invisT > 0) s *= 1.25;
     if (f.stunT > 0) s = 0;

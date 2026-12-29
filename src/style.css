@@ -79,15 +79,16 @@ h2.sec { margin: 16px 0 8px; font-size: 22px; }
 .help li { margin: 3px 0; }
 
 /* Game */
-#game { position: fixed; inset: 0; background: #000; touch-action: none; }
+#game { position: fixed; inset: 0; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#canvas { touch-action: none; }
 #canvas { width: 100%; height: 100%; display: block; }
 #hud-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 10px; pointer-events: none; }
 #hud-top button { pointer-events: auto; }
 #hud-score { background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 16px; }
 #hud-timer { background: rgba(0,0,0,.55); padding: 6px 14px; border-radius: 12px; font-weight: 900; font-size: 22px; }
 #hud-event { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: 20px; text-shadow: 0 2px 4px #000; text-align: center; pointer-events: none; transition: opacity .3s; }
-#joystick { position: absolute; left: 24px; bottom: 24px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.3); display: none; }
-#joy-knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.55); }
+#joystick { position: absolute; left: 24px; bottom: 24px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.3); display: none;  pointer-events: none; touch-action: none; z-index: 3; }
+#joy-knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.55);  pointer-events: none; }
 #actions { position: absolute; right: 18px; bottom: 18px; width: 230px; height: 200px; pointer-events: none; }
 .act { position: absolute; border-radius: 50%; pointer-events: auto; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,.6); box-shadow: 0 5px 0 rgba(0,0,0,.4); touch-action: none; }
 .act .ico { font-size: 30px; line-height: 1; }
@@ -103,6 +104,7 @@ h2.sec { margin: 16px 0 8px; font-size: 22px; }
 .super.ready { animation: pulse .7s infinite alternate; }
 @keyframes pulse { from { box-shadow: 0 0 0 0 #fff8; } to { box-shadow: 0 0 0 12px #fff0; } }
 #respawn { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 30px; font-weight: 900; text-shadow: 0 3px 6px #000; pointer-events: none; }
+@media (pointer: coarse) { #joystick { display: block; } }
 body.touch #joystick { display: block; }
 
 #overlay { position: fixed; inset: 0; background: rgba(10,5,30,.78); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 14px; overflow-y: auto; }
